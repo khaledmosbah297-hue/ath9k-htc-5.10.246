@@ -10,6 +10,14 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      - name: Cache kernel build
+        uses: actions/cache@v4
+        with:
+          path: |
+            kernel_src
+            ~/.cache
+          key: kernel-5-10-246-arm64-v1
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -17,7 +25,9 @@ jobs:
 
       - name: Clone android12-5.10 kernel source
         run: |
-          git clone --depth=1 -b android12-5.10 https://android.googlesource.com/kernel/common.git kernel_src
+          if [ ! -d "kernel_src/.git" ]; then
+            git clone --depth=1 -b android12-5.10 https://android.googlesource.com/kernel/common.git kernel_src
+          fi
 
       - name: Configure kernel
         run: |
@@ -25,12 +35,13 @@ jobs:
           cd kernel_src
           scripts/config --disable CONFIG_TRIM_UNUSED_KSYMS
           scripts/config --set-str CONFIG_UNUSED_KSYMS_WHITELIST ""
-          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- prepare modules_prepare
 
       - name: Build kernel modules
         run: |
           cd kernel_src
-          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules
+          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules
 
       - name: Collect .ko modules
         run: |
