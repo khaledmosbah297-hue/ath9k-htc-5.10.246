@@ -1,0 +1,45 @@
+name: Build 5.10.246 Wi-Fi Modules
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git bc bison flex libssl-dev make clang lld llvm python3 curl cpio rsync
+
+      - name: Clone android12-5.10 kernel source
+        run: |
+          git clone --depth=1 -b android12-5.10 https://android.googlesource.com/kernel/common.git kernel_src
+
+      - name: Configure kernel
+        run: |
+          cp current_kernel.config kernel_src/.config
+          cd kernel_src
+          scripts/config --disable CONFIG_TRIM_UNUSED_KSYMS
+          scripts/config --set-str CONFIG_UNUSED_KSYMS_WHITELIST ""
+          make ARCH=arm64 LLVM=1 olddefconfig
+
+      - name: Build kernel modules
+        run: |
+          cd kernel_src
+          make -j$(nproc) ARCH=arm64 LLVM=1 modules
+
+      - name: Collect .ko modules
+        run: |
+          mkdir -p out_ko
+          find kernel_src -name "*.ko" -exec cp -f {} out_ko/ \;
+          ls -lh out_ko/
+
+      - name: Upload built modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: wifi-ko-modules
+          path: out_ko/*.ko
