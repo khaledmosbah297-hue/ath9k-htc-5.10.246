@@ -13,7 +13,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git bc bison flex libssl-dev make clang lld llvm python3 curl cpio rsync
+          sudo apt-get install -y git bc bison flex libssl-dev make clang lld llvm binutils-aarch64-linux-gnu python3 curl cpio rsync
 
       - name: Clone android12-5.10 kernel source
         run: |
@@ -25,12 +25,12 @@ jobs:
           cd kernel_src
           scripts/config --disable CONFIG_TRIM_UNUSED_KSYMS
           scripts/config --set-str CONFIG_UNUSED_KSYMS_WHITELIST ""
-          make -j$(nproc) ARCH=arm64 LLVM=1 CC=clang LD=ld.lld olddefconfig
+          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 
       - name: Build kernel modules
         run: |
           cd kernel_src
-          make -j$(nproc) ARCH=arm64 LLVM=1 CC=clang LD=ld.lld modules
+          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules
 
       - name: Collect .ko modules
         run: |
