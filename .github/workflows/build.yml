@@ -25,12 +25,12 @@ jobs:
           cd kernel_src
           scripts/config --disable CONFIG_TRIM_UNUSED_KSYMS
           scripts/config --set-str CONFIG_UNUSED_KSYMS_WHITELIST ""
-          make ARCH=arm64 LLVM=1 olddefconfig
+          make -j$(nproc) ARCH=arm64 LLVM=1 CC=clang LD=ld.lld olddefconfig
 
       - name: Build kernel modules
         run: |
           cd kernel_src
-          make -j$(nproc) ARCH=arm64 LLVM=1 modules
+          make -j$(nproc) ARCH=arm64 LLVM=1 CC=clang LD=ld.lld modules
 
       - name: Collect .ko modules
         run: |
