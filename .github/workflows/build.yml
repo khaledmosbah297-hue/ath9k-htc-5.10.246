@@ -16,7 +16,7 @@ jobs:
           path: |
             kernel_src
             ~/.cache
-          key: kernel-5-10-246-arm64-ko-v5
+          key: kernel-5-10-246-arm64-ko-v6
 
       - name: Install build dependencies
         run: |
@@ -47,7 +47,10 @@ jobs:
           scripts/config -m CONFIG_ATH_COMMON
           scripts/config -m CONFIG_ATH9K_HTC
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
-          grep -E "CONFIG_(CFG80211|MAC80211|ATH_COMMON|ATH9K|ATH9K_HTC|USB|USB_SUPPORT|FW_LOADER)" .config || true
+          echo "=== CONFIG STATUS ==="
+          grep -E "^(# )?CONFIG_(USB|USB_SUPPORT|FW_LOADER|CFG80211|MAC80211|ATH_COMMON|ATH9K|ATH9K_HTC)[= ]" .config || true
+          echo "=== KCONFIG ATH9K_HTC ==="
+          grep -n -A 15 "config ATH9K_HTC" drivers/net/wireless/ath/ath9k/Kconfig || true
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- prepare modules_prepare
 
       - name: Build Wi-Fi and ath9k_htc modules
