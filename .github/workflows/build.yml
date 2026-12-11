@@ -16,7 +16,7 @@ jobs:
           path: |
             kernel_src
             ~/.cache
-          key: kernel-5-10-246-arm64-ko-v3
+          key: kernel-5-10-246-arm64-ko-v4
 
       - name: Install build dependencies
         run: |
@@ -44,7 +44,7 @@ jobs:
           scripts/config -m CONFIG_ATH_COMMON
           scripts/config -m CONFIG_ATH9K_HTC
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
-          grep -E "CONFIG_(CFG80211|MAC80211|ATH_COMMON|ATH9K|ATH9K_HTC)=" .config || true
+          grep -E "CONFIG_(CFG80211|MAC80211|ATH_COMMON|ATH9K|ATH9K_HTC|USB|FW_LOADER)=" .config || true
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- prepare modules_prepare
 
       - name: Build Wi-Fi and ath9k_htc modules
@@ -53,6 +53,8 @@ jobs:
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules M=net/wireless
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules M=net/mac80211
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules M=drivers/net/wireless/ath
+          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules M=drivers/net/wireless/ath/ath9k || true
+          find . -name "*.ko" -ls || true
 
       - name: Collect .ko modules
         run: |
