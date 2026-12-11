@@ -16,7 +16,7 @@ jobs:
           path: |
             kernel_src
             ~/.cache
-          key: kernel-5-10-246-arm64-nolto-v1
+          key: kernel-5-10-246-arm64-ko-v2
 
       - name: Install build dependencies
         run: |
@@ -39,13 +39,19 @@ jobs:
           scripts/config --disable CONFIG_LTO_CLANG_THIN
           scripts/config --disable CONFIG_LTO_CLANG_FULL
           scripts/config --set-val CONFIG_LTO_NONE y
+          scripts/config -m CONFIG_CFG80211
+          scripts/config -m CONFIG_MAC80211
+          scripts/config -m CONFIG_ATH_COMMON
+          scripts/config -m CONFIG_ATH9K_HTC
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -E "CONFIG_(CFG80211|MAC80211|ATH_COMMON|ATH9K_HTC)=" .config || true
           make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- prepare modules_prepare
 
       - name: Build Wi-Fi and ath9k_htc modules
         run: |
           cd kernel_src
-          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- net/wireless/ drivers/net/wireless/ath/
+          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules M=net/wireless
+          make -j4 ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CROSS_COMPILE=aarch64-linux-gnu- modules M=drivers/net/wireless/ath
 
       - name: Collect .ko modules
         run: |
